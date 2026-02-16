@@ -1,4 +1,3 @@
-
 CREATE TABLE IF NOT EXISTS public.users (
     id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
@@ -8,7 +7,11 @@ CREATE TABLE IF NOT EXISTS public.users (
 CREATE TABLE IF NOT EXISTS public.books (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL,
-    status VARCHAR(10) CHECK (status IN ('WANT', 'READING', 'DONE')),
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255),
+    year INTEGER,
+    isbn VARCHAR(20),
+    status VARCHAR(10) DEFAULT 'WANT' CHECK (status IN ('WANT', 'READING', 'DONE')),
     rating INTEGER CHECK (rating >= 1 AND rating <= 5),
     note TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
