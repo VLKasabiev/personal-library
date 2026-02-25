@@ -4,9 +4,26 @@ import (
 	"fmt"
 	"personal-library/pkg/postgres"
 	"strconv"
+	"time"
 
 	"github.com/spf13/viper"
 )
+
+type Config struct {
+	IsProd   bool
+	Web      *webParams
+	Postgres *postgres.ConnectionData
+	JWT      *JWTConfig
+}
+
+type webParams struct {
+	Port uint16
+}
+
+type JWTConfig struct {
+	SecretKey string
+	ExpiresIn time.Duration
+}
 
 func NewConfig() (*Config, error) {
 	viper.SetConfigName("config")
@@ -30,17 +47,11 @@ func NewConfig() (*Config, error) {
 			DBName:   viper.GetString("server.pg.database"),
 			SSLMode:  viper.GetString("server.pg.sslmode"),
 		},
+		JWT: &JWTConfig{
+			SecretKey: viper.GetString("server.jwt.secret"),
+			ExpiresIn: viper.GetDuration("server.jwt.expires_in"),
+		},
 	}, nil
-}
-
-type Config struct {
-	IsProd   bool
-	Web      *webParams
-	Postgres *postgres.ConnectionData
-}
-
-type webParams struct {
-	Port uint16
 }
 
 func (cfg *Config) GetWebPort() string {

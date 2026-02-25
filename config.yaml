@@ -1,4 +1,4 @@
-server:
+ server:
     isProd: false
     port: 8585
     pg:
@@ -8,6 +8,9 @@ server:
         port: 5432
         database: "db01"
         sslmode: "disable"
+    jwt:
+        secret: "n0515v1Wi0wJrNF3XscQlPVyXbYUeAdu/DJWaex7XKnBY7PN70/orU1VJPdDRJ9jVlpe2vDt7omMnNTsNSurkw=="
+        expires_in: 24h
     # port: 8080
     # pg:
     #     user: "postgres"
@@ -16,3 +19,6 @@ server:
     #     port: 5432
     #     database: "personal_library"
     #     sslmode: "disable"
+    # jwt:
+    #     secret: "n0515v1Wi0wJrNF3XscQlPVyXbYUeAdu/DJWaex7XKnBY7PN70/orU1VJPdDRJ9jVlpe2vDt7omMnNTsNSurkw=="
+    #     expires_in: 24h

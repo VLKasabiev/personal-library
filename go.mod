@@ -3,6 +3,8 @@ module personal-library
 go 1.25.4
 
 require (
+	github.com/creasty/defaults v1.8.0
+	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/jackc/pgx/v5 v5.8.0
 	github.com/labstack/echo/v4 v4.15.0
 	github.com/labstack/gommon v0.4.2
