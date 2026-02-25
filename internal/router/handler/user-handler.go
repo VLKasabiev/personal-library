@@ -4,76 +4,141 @@ import (
 	"net/http"
 	"personal-library/internal/models"
 	"strconv"
-
+	"personal-library/internal/dto"
 	"github.com/labstack/echo/v4"
 )
 
-func (h *Handler) initUserRoutes(api *echo.Group) {
+
+
+func (h *Handler) initPublicUserRoutes(api *echo.Group) {
+	api.POST("/login", h.Login)
+	api.POST("/users", h.RegisterUser)
+}
+
+func (h *Handler) initPrivateUserRoutes(api *echo.Group) {
 	users := api.Group("/users")
-	{
-		users.POST("", h.RegisterUser)
-		users.GET("/:id", h.GetUserByID)
-		users.PUT("/:id", h.UpdateUser)
-		users.DELETE("/:id", h.DeleteUser)
+
+	users.GET("/:id", h.GetUserByID)
+	users.PATCH("/:id", h.UpdateUser)
+	users.DELETE("/:id", h.DeleteUser)
+}
+
+
+func (h *Handler) Login(c echo.Context) error {
+	var req dto.LoginRequest
+
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, Response{
+			Status: "error",
+			Error:  "неверный формат данных",
+		})
 	}
+
+	token, err := h.userService.Login(
+		c.Request().Context(),
+		req.Email,
+		req.Password,
+	)
+	if err != nil {
+		return h.errorHandler.HandleError(c, err)
+	}
+
+	return c.JSON(http.StatusOK, Response{
+		Status: "success",
+		Data:   map[string]string{"token": token},
+	})
 }
 
 func (h *Handler) RegisterUser(c echo.Context) error {
-	var user models.User
-	
-	if err := c.Bind(&user); err != nil {
-		return c.JSON(http.StatusBadRequest, map[string]string{"error": "неверный формат данных"})
-	}
+	var req dto.RegisterRequest
+    
+    if err := c.Bind(&req); err != nil {
+        return c.JSON(http.StatusBadRequest, Response{
+            Status: "error",
+            Error:  "неверный формат данных",
+        })
+    }
+
+    user := models.User{
+        Name:     req.Name,
+        Email:    req.Email,
+        Password: req.Password,
+    }
 
 	if err := h.userService.Register(c.Request().Context(), &user); err != nil {
-		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return h.errorHandler.HandleError(c, err)
 	}
 
-	return c.JSON(http.StatusCreated, user)
+	return c.JSON(http.StatusCreated, Response{
+		Status: "success",
+		Data:   user,
+	})
 }
+
 
 func (h *Handler) GetUserByID(c echo.Context) error {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		return c.JSON(http.StatusBadRequest, map[string]string{"error": "некорректный ID"})
+		return c.JSON(http.StatusBadRequest, Response{
+			Status: "error",
+			Error:  "некорректный ID",
+		})
 	}
 
 	user, err := h.userService.GetUserByID(c.Request().Context(), id)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, map[string]string{"error": "пользователь не найден"})
+		return h.errorHandler.HandleError(c, err)
 	}
 
-	return c.JSON(http.StatusOK, user)
+	return c.JSON(http.StatusOK, Response{
+		Status: "success",
+		Data:   user,
+	})
 }
 
 func (h *Handler) UpdateUser(c echo.Context) error {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		return c.JSON(http.StatusBadRequest, map[string]string{"error": "некорректный ID"})
+		return c.JSON(http.StatusBadRequest, Response{
+			Status: "error",
+			Error:  "некорректный ID",
+		})
 	}
 
-	var user models.User
-	if err := c.Bind(&user); err != nil {
-		return c.JSON(http.StatusBadRequest, map[string]string{"error": "неверный JSON"})
-	}
-	user.ID = id
+	var req dto.UpdateUserRequest
+    if err := c.Bind(&req); err != nil {
+        return c.JSON(http.StatusBadRequest, Response{
+            Status: "error",
+            Error:  "неверный JSON",
+        })
+    }
 
-	if err := h.userService.UpdateProfile(c.Request().Context(), &user); err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "не удалось обновить профиль"})
-	}
+    updatedUser, err := h.userService.UpdateProfile(c.Request().Context(), id, req)
+    if err != nil {
+		return h.errorHandler.HandleError(c, err)
+	}			
 
-	return c.JSON(http.StatusOK, user)
+	return c.JSON(http.StatusOK, Response{
+		Status: "success",
+		Data:   updatedUser,
+	})
 }
 
 func (h *Handler) DeleteUser(c echo.Context) error {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		return c.JSON(http.StatusBadRequest, map[string]string{"error": "некорректный ID"})
+		return c.JSON(http.StatusBadRequest, Response{
+			Status: "error",
+			Error:  "некорректный ID",
+		})
 	}
 
 	if err := h.userService.DeleteAccount(c.Request().Context(), id); err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "не удалось удалить пользователя"})
+		return h.errorHandler.HandleError(c, err)
 	}
 
-	return c.NoContent(http.StatusNoContent)
+	return c.JSON(http.StatusOK, Response{
+		Status: "success",
+		Data:   map[string]string{"message": "пользователь успешно удален"},
+	})
 }

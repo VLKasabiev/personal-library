@@ -34,9 +34,9 @@ func main() {
     userRepo := repository.NewUserRepo(db)
 
     bookSvc := service.NewBookService(bookRepo)
-    userSvc := service.NewUserService(userRepo)
+    userSvc := service.NewUserService(userRepo, cfg)
 
-    h := myHandler.NewHandler(bookSvc, userSvc)
+    h := myHandler.NewHandler(bookSvc, userSvc, cfg)
 
     router := echo.New()
 
