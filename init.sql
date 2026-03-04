@@ -1,7 +1,8 @@
 CREATE TABLE IF NOT EXISTS public.users (
     id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.books (
@@ -17,6 +18,8 @@ CREATE TABLE IF NOT EXISTS public.books (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP,
+
+    CONSTRAINT unique_user_book UNIQUE (user_id, title),
 
     CONSTRAINT fk_user
         FOREIGN KEY(user_id) 

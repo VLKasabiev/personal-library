@@ -17,19 +17,19 @@ func NewUserRepo(db *postgres.DB) *UserRepo {
 
 func (r *UserRepo) Create(ctx context.Context, user *models.User) error {
 	query := `
-		INSERT INTO users (name, email) 
-		VALUES ($1, $2) 
+		INSERT INTO users (name, email, password) 
+		VALUES ($1, $2, $3) 
 		RETURNING id`
 
-	err := r.db.QueryRow(ctx, query, user.Name, user.Email).Scan(&user.ID)
+	err := r.db.QueryRow(ctx, query, user.Name, user.Email, user.Password).Scan(&user.ID)
 	return err
 }
 
 func (r *UserRepo) GetByID(ctx context.Context, id int) (*models.User, error) {
 	var user models.User
-	query := `SELECT id, name, email FROM users WHERE id = $1`
+	query := `SELECT id, name, email, password FROM users WHERE id = $1`
 
-	err := r.db.QueryRow(ctx, query, id).Scan(&user.ID, &user.Name, &user.Email)
+	err := r.db.QueryRow(ctx, query, id).Scan(&user.ID, &user.Name, &user.Email, &user.Password)
 	if err != nil {
 		return nil, err
 	}
@@ -38,9 +38,9 @@ func (r *UserRepo) GetByID(ctx context.Context, id int) (*models.User, error) {
 
 func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*models.User, error) {
 	var user models.User
-	query := `SELECT id, name, email FROM users WHERE email = $1`
+	query := `SELECT id, name, email, password FROM users WHERE email = $1`
 
-	err := r.db.QueryRow(ctx, query, email).Scan(&user.ID, &user.Name, &user.Email)
+	err := r.db.QueryRow(ctx, query, email).Scan(&user.ID, &user.Name, &user.Email, &user.Password)
 	if err != nil {
 		return nil, err
 	}
@@ -48,9 +48,9 @@ func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*models.User, 
 }
 
 func (r *UserRepo) Update(ctx context.Context, user *models.User) error {
-	query := `UPDATE users SET name = $1, email = $2 WHERE id = $3`
+	query := `UPDATE users SET name = $1, email = $2, password = $3 WHERE id = $4`
 
-	_, err := r.db.Exec(ctx, query, user.Name, user.Email, user.ID)
+	_, err := r.db.Exec(ctx, query, user.Name, user.Email, user.Password, user.ID)
 	return err
 }
 
