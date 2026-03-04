@@ -1,6 +1,9 @@
 package errors
 
-import "errors"
+import (
+    "errors"
+    "github.com/go-playground/validator/v10"
+)    
 
 var (
     // 400
@@ -18,10 +21,17 @@ var (
     
     // 401
     ErrUnauthorized             = errors.New("user not authenticated")
+
+    //409
+    ErrBookIsNotDeleted         = errors.New("book cannot be restored because it's not deleted")
+    ErrEmailAlreadyExists       = errors.New("user with this email already exists")
 )
 
 
 func GetHTTPStatus(err error) int {
+    if _, ok := err.(validator.ValidationErrors); ok {
+        return 400
+    }
     switch {
     case errors.Is(err, ErrRatingImpossibleToUpdate):
         return 400
@@ -39,6 +49,10 @@ func GetHTTPStatus(err error) int {
         return 403
     case errors.Is(err, ErrUnauthorized):
         return 401
+    case errors.Is(err, ErrBookIsNotDeleted):
+        return 409
+    case errors.Is(err, ErrEmailAlreadyExists):
+        return 409
     default:
         return 500
     }

@@ -8,8 +8,6 @@ import (
 )
 
 type ErrorHandler struct {
-    // TODO
-    // нужно будет добавить логгер
 }
 
 func NewErrorHandler() *ErrorHandler {
@@ -29,7 +27,7 @@ func (h *ErrorHandler) HandleError(c echo.Context, err error) error {
         log.Printf("Internal server error: %v", err)
         return c.JSON(status, Response{
             Status: "error",
-            Error:  "внутренняя ошибка сервера",
+            Error:  err.Error(),
         })
     }
     

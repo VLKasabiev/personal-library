@@ -2,22 +2,16 @@ package dto
 
 import (
     "personal-library/internal/models"
-    "github.com/creasty/defaults"
-    "fmt"
 )
-
+//
+//  Простые Запросы
+//
 type RestoreRequest struct {
-    ID int `json:"id"` 
+    ID int `json:"id" validate:"required,gt=0"`
 }
 
 type CreateBookByISBNRequest struct {
-    ISBN string `json:"isbn" binding:"required"`
-}
-
-type StatusesCountResponse struct {
-    StatusWant int    `json:"want"` 
-    StatusReading int `json:"reading"`
-    StatusDone int    `json:"done"`
+    ISBN string `json:"isbn" validate:"required,len=13"`
 }
 
 type UpdateRatingRequest struct {
@@ -25,95 +19,68 @@ type UpdateRatingRequest struct {
 }
 
 type UpdateStatusRequest struct {
-    BookStatus string `json:"status" validate:"required,oneof=WANT READING DONE"`
+    Status models.BookStatus `json:"status" validate:"required,oneof=WANT READING DONE"`
 }
+
+
+//
+// 🔹 Создание книги
+//
+
+type CreateBookRequest struct {
+    Title  string            `json:"title" validate:"required,min=1" example:"Clean Code"`
+	Author string            `json:"author" validate:"required,min=1" example:"Robert C. Martin"`
+	Year   int               `json:"year" validate:"omitempty,gte=0,lte=2026" example:"2008"`
+	ISBN   string            `json:"isbn" validate:"omitempty,len=13" example:"9780132350884"`
+	Status models.BookStatus `json:"status" validate:"required,oneof=WANT READING DONE" example:"READING"`
+	Rating int               `json:"rating" validate:"min=1,max=5" example:"5"`
+	Note   string            `json:"note" validate:"omitempty,max=1000" example:"Отличная книга"`
+}
+
+//
+// 🔹 Частичное обновление
+//
 
 type UpdateBookRequest struct {
-    Title  *string `json:"title,omitempty"`
-    Author *string `json:"author,omitempty"`
-    Year   *int    `json:"year,omitempty"`
-    ISBN   *string `json:"isbn,omitempty"`
-    Status *models.BookStatus `json:"status,omitempty"`
-    Rating *int    `json:"rating,omitempty"`
-    Note   *string `json:"note,omitempty"`
+	Title  *string            `json:"title,omitempty" validate:"omitempty,min=1"`
+	Author *string            `json:"author,omitempty" validate:"omitempty,min=1"`
+	Year   *int               `json:"year,omitempty" validate:"omitempty,gte=0,lte=2100"`
+	ISBN   *string            `json:"isbn,omitempty" validate:"omitempty,len=13"`
+	Status *models.BookStatus `json:"status,omitempty" validate:"omitempty,oneof=WANT READING DONE"`
+	Rating *int               `json:"rating,omitempty" validate:"omitempty,min=1,max=5"`
+	Note   *string            `json:"note,omitempty" validate:"omitempty,max=1000"`
 }
 
-// Можно добавить и для создания книги
-type CreateBookRequest struct {
-    Title  string `json:"title" binding:"required"`
-    Author string `json:"author" binding:"required"`
-    Year   int    `json:"year"`
-    ISBN   string `json:"isbn"`
-    Status models.BookStatus `json:"status"`
-    Rating int    `json:"rating"`
-    Note   string `json:"note"`
+//
+// 🔹 Ответы
+//
+
+type StatusesCountResponse struct {
+	StatusWant    int `json:"want"`
+	StatusReading int `json:"reading"`
+	StatusDone    int `json:"done"`
 }
+
+//
+// 🔹 Фильтр книг (query params)
+//
 
 type BookFilter struct {
-    // Текстовые поля (опционально)
-    Title  *string `json:"title" query:"title"`
-    Author *string `json:"author" query:"author"`
-    ISBN   *string `json:"isbn" query:"isbn"`
-    
-    // Точные значения (опционально)
-    Status *string `json:"status" query:"status"`
-    Rating *int    `json:"rating" query:"rating"`
-    
-    // Числовые диапазоны (опционально)
-    YearFrom   *int `json:"year_from" query:"year_from"`
-    YearTo     *int `json:"year_to" query:"year_to"`
-    RatingFrom *int `json:"rating_from" query:"rating_from"`
-    RatingTo   *int `json:"rating_to" query:"rating_to"`
-    
-    // Пагинация (всегда есть значения по умолчанию)
-    Page     int `json:"page" query:"page" default:"1"`
-    PageSize int `json:"page_size" query:"page_size" default:"10"`
-    
-    // Сортировка (всегда есть значения по умолчанию)
-    SortBy    string `json:"sort_by" query:"sort_by" default:"created_at"`
-    SortOrder string `json:"sort_order" query:"sort_order" default:"desc"`
-}
+	Title  *string `query:"title" validate:"omitempty,min=1"`
+	Author *string `query:"author" validate:"omitempty,min=1"`
+	ISBN   *string `query:"isbn" validate:"omitempty,len=13"`
 
-// Валидация фильтра (опционально)
-func (f *BookFilter) Validate() error {
-    // Валидация статуса, если указан
-    if f.Status != nil {
-        validStatuses := map[string]bool{
-            "WANT": true, "READING": true, "DONE": true,
-        }
-        if !validStatuses[*f.Status] {
-            return fmt.Errorf("недопустимый статус: %s", *f.Status)
-        }
-    }
-    
-    // Валидация рейтинга, если указан
-    if f.Rating != nil && (*f.Rating < 1 || *f.Rating > 5) {
-        return fmt.Errorf("рейтинг должен быть от 1 до 5")
-    }
-    
-    // Валидация диапазонов
-    if f.RatingFrom != nil && (*f.RatingFrom < 1 || *f.RatingFrom > 5) {
-        return fmt.Errorf("rating_from должен быть от 1 до 5")
-    }
-    
-    if f.RatingTo != nil && (*f.RatingTo < 1 || *f.RatingTo > 5) {
-        return fmt.Errorf("rating_to должен быть от 1 до 5")
-    }
-    
-    if f.RatingFrom != nil && f.RatingTo != nil && *f.RatingTo < *f.RatingFrom {
-        return fmt.Errorf("rating_to не может быть меньше rating_from")
-    }
-    
-    if f.YearFrom != nil && f.YearTo != nil && *f.YearTo < *f.YearFrom {
-        return fmt.Errorf("year_to не может быть меньше year_from")
-    }
-    
-    return nil
-}
+	Status *string `query:"status" validate:"omitempty,oneof=WANT READING DONE"`
+	Rating *int    `query:"rating" validate:"omitempty,min=1,max=5"`
 
-// Конструктор с дефолтами
-func NewBookFilter() *BookFilter {
-    filter := &BookFilter{}
-    defaults.Set(filter) // устанавливаем дефолты из тегов
-    return filter
+	YearFrom   *int `query:"year_from" validate:"omitempty,gte=0,lte=2100"`
+	YearTo     *int `query:"year_to" validate:"omitempty,gte=0,lte=2100"`
+	RatingFrom *int `query:"rating_from" validate:"omitempty,min=1,max=5"`
+	RatingTo   *int `query:"rating_to" validate:"omitempty,min=1,max=5"`
+
+	Page     int    `query:"page" validate:"gte=1"`
+	PageSize int    `query:"page_size" validate:"gte=1,lte=100"`
+
+	SortBy    string `query:"sort_by" validate:"omitempty,oneof=created_at title year rating"`
+	SortOrder string `query:"sort_order" validate:"omitempty,oneof=asc desc"`
 }

@@ -1,0 +1,886 @@
+basePath: /api/v1
+definitions:
+  dto.CreateBookByISBNRequest:
+    properties:
+      isbn:
+        type: string
+    required:
+    - isbn
+    type: object
+  dto.CreateBookRequest:
+    properties:
+      author:
+        example: Robert C. Martin
+        minLength: 1
+        type: string
+      isbn:
+        example: "9780132350884"
+        type: string
+      note:
+        example: Отличная книга
+        maxLength: 1000
+        type: string
+      rating:
+        example: 5
+        maximum: 5
+        minimum: 1
+        type: integer
+      status:
+        allOf:
+        - $ref: '#/definitions/models.BookStatus'
+        enum:
+        - WANT
+        - READING
+        - DONE
+        example: READING
+      title:
+        example: Clean Code
+        minLength: 1
+        type: string
+      year:
+        example: 2008
+        maximum: 2026
+        minimum: 0
+        type: integer
+    required:
+    - author
+    - status
+    - title
+    type: object
+  dto.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        minLength: 6
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  dto.RegisterRequest:
+    properties:
+      email:
+        type: string
+      name:
+        maxLength: 50
+        minLength: 2
+        type: string
+      password:
+        minLength: 6
+        type: string
+    required:
+    - email
+    - name
+    - password
+    type: object
+  dto.StatusesCountResponse:
+    properties:
+      done:
+        type: integer
+      reading:
+        type: integer
+      want:
+        type: integer
+    type: object
+  dto.UpdateRatingRequest:
+    properties:
+      rating:
+        maximum: 5
+        minimum: 1
+        type: integer
+    required:
+    - rating
+    type: object
+  dto.UpdateStatusRequest:
+    properties:
+      status:
+        allOf:
+        - $ref: '#/definitions/models.BookStatus'
+        enum:
+        - WANT
+        - READING
+        - DONE
+    required:
+    - status
+    type: object
+  dto.UpdateUserRequest:
+    properties:
+      email:
+        type: string
+      name:
+        maxLength: 50
+        minLength: 2
+        type: string
+      password:
+        minLength: 6
+        type: string
+    type: object
+  http.Response:
+    properties:
+      data: {}
+      error:
+        type: string
+      status:
+        type: string
+    type: object
+  models.Book:
+    properties:
+      author:
+        type: string
+      created_at:
+        type: string
+      deleted_at:
+        type: string
+      id:
+        type: integer
+      isbn:
+        type: string
+      note:
+        type: string
+      rating:
+        type: integer
+      status:
+        $ref: '#/definitions/models.BookStatus'
+      title:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: integer
+      year:
+        type: integer
+    type: object
+  models.BookStatus:
+    enum:
+    - WANT
+    - READING
+    - DONE
+    type: string
+    x-enum-varnames:
+    - StatusWant
+    - StatusReading
+    - StatusDone
+  models.User:
+    properties:
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+    type: object
+host: localhost:8585
+info:
+  contact: {}
+  description: API для управления личной библиотекой
+  title: Personal Library API
+  version: "1.0"
+paths:
+  /books:
+    get:
+      description: Возвращает отфильтрованный список книг текущего пользователя с
+        пагинацией
+      parameters:
+      - default: 1
+        description: Номер страницы
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Размер страницы
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - description: Фильтр по названию
+        in: query
+        minLength: 1
+        name: title
+        type: string
+      - description: Фильтр по автору
+        in: query
+        minLength: 1
+        name: author
+        type: string
+      - description: Фильтр по ISBN
+        in: query
+        name: isbn
+        type: string
+      - description: Фильтр по статусу
+        enum:
+        - WANT
+        - READING
+        - DONE
+        in: query
+        name: status
+        type: string
+      - description: Фильтр по рейтингу
+        in: query
+        maximum: 5
+        minimum: 1
+        name: rating
+        type: integer
+      - description: Год начала диапазона
+        in: query
+        maximum: 2100
+        minimum: 0
+        name: year_from
+        type: integer
+      - description: Год конца диапазона
+        in: query
+        maximum: 2100
+        minimum: 0
+        name: year_to
+        type: integer
+      - description: Рейтинг от
+        in: query
+        maximum: 5
+        minimum: 1
+        name: rating_from
+        type: integer
+      - description: Рейтинг до
+        in: query
+        maximum: 5
+        minimum: 1
+        name: rating_to
+        type: integer
+      - description: Поле для сортировки
+        enum:
+        - created_at
+        - title
+        - year
+        - rating
+        in: query
+        name: sort_by
+        type: string
+      - description: Направление сортировки
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Список книг
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  properties:
+                    books:
+                      items:
+                        $ref: '#/definitions/models.Book'
+                      type: array
+                    pagination:
+                      type: object
+                  type: object
+              type: object
+        "400":
+          description: Неверные параметры запроса
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Получить список книг
+      tags:
+      - Books
+    post:
+      consumes:
+      - application/json
+      description: Создает новую книгу с указанными данными для текущего пользователя
+      parameters:
+      - description: Данные для создания книги
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateBookRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Созданная книга
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Book'
+              type: object
+        "400":
+          description: Неверные данные запроса
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Создать книгу
+      tags:
+      - Books
+  /books/{id}:
+    delete:
+      description: Мягкое удаление книги (устанавливает deleted_at)
+      parameters:
+      - description: ID книги
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Сообщение об успешном удалении
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  properties:
+                    message:
+                      type: string
+                  type: object
+              type: object
+        "400":
+          description: Неверный ID
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "403":
+          description: Доступ запрещен (чужая книга)
+          schema:
+            $ref: '#/definitions/http.Response'
+        "404":
+          description: Книга не найдена
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Удалить книгу
+      tags:
+      - Books
+    get:
+      description: Возвращает детальную информацию о книге по её идентификатору
+      parameters:
+      - description: ID книги
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Информация о книге
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Book'
+              type: object
+        "400":
+          description: Неверный ID
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "403":
+          description: Доступ запрещен (чужая книга)
+          schema:
+            $ref: '#/definitions/http.Response'
+        "404":
+          description: Книга не найдена
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Получить книгу по ID
+      tags:
+      - Books
+  /books/{id}/rating:
+    patch:
+      consumes:
+      - application/json
+      description: Обновляет рейтинг книги (только для книг со статусом DONE)
+      parameters:
+      - description: ID книги
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Новый рейтинг
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateRatingRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Обновленная книга
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Book'
+              type: object
+        "400":
+          description: Неверные данные запроса
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "403":
+          description: Доступ запрещен (чужая книга) или книга не прочитана
+          schema:
+            $ref: '#/definitions/http.Response'
+        "404":
+          description: Книга не найдена
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Обновить рейтинг
+      tags:
+      - Books
+  /books/{id}/restore:
+    post:
+      description: Восстанавливает ранее мягко удаленную книгу (сбрасывает deleted_at)
+      parameters:
+      - description: ID книги
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Восстановленная книга
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Book'
+              type: object
+        "400":
+          description: Неверный ID или книга не была удалена
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "403":
+          description: Доступ запрещен (чужая книга)
+          schema:
+            $ref: '#/definitions/http.Response'
+        "404":
+          description: Книга не найдена
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Восстановить книгу
+      tags:
+      - Books
+  /books/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Обновляет статус книги (WANT, READING, DONE)
+      parameters:
+      - description: ID книги
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Новый статус
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Обновленная книга
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Book'
+              type: object
+        "400":
+          description: Неверные данные запроса
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "403":
+          description: Доступ запрещен (чужая книга)
+          schema:
+            $ref: '#/definitions/http.Response'
+        "404":
+          description: Книга не найдена
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Обновить статус
+      tags:
+      - Books
+  /books/by-isbn:
+    post:
+      consumes:
+      - application/json
+      description: Создает книгу, автоматически заполняя данные из внешнего API OpenLibrary
+        по ISBN
+      parameters:
+      - description: ISBN для создания книги
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateBookByISBNRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Созданная книга
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Book'
+              type: object
+        "400":
+          description: Неверный ISBN или данные
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "404":
+          description: Книга с таким ISBN не найдена во внешнем API
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Создать книгу по ISBN
+      tags:
+      - Books
+  /books/summary/statuses:
+    get:
+      description: Возвращает количество книг по каждому статусу для текущего пользователя
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Статистика по статусам
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StatusesCountResponse'
+              type: object
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Получить статистику статусов книг
+      tags:
+      - Books
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: Аутентификация пользователя по email и паролю, получение JWT токена
+      parameters:
+      - description: Данные для входа
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: JWT токен
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  properties:
+                    token:
+                      type: string
+                  type: object
+              type: object
+        "400":
+          description: Неверные данные запроса
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неверный email или пароль
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Вход в систему
+      tags:
+      - Users
+  /users:
+    post:
+      consumes:
+      - application/json
+      description: Создает нового пользователя с указанными данными
+      parameters:
+      - description: Данные для регистрации
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Созданный пользователь
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.User'
+              type: object
+        "400":
+          description: Неверные данные запроса
+          schema:
+            $ref: '#/definitions/http.Response'
+        "409":
+          description: Пользователь с таким email уже существует
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      summary: Регистрация пользователя
+      tags:
+      - Users
+  /users/{id}:
+    delete:
+      description: Мягкое удаление пользователя (только для своего профиля)
+      parameters:
+      - description: ID пользователя
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Сообщение об успешном удалении
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  properties:
+                    message:
+                      type: string
+                  type: object
+              type: object
+        "400":
+          description: Неверный ID
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "403":
+          description: Доступ запрещен (можно только свой профиль)
+          schema:
+            $ref: '#/definitions/http.Response'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      security:
+      - BearerAuth: []
+      summary: Удалить пользователя
+      tags:
+      - Users
+    get:
+      description: Возвращает информацию о пользователе (только для своего профиля)
+      parameters:
+      - description: ID пользователя
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Информация о пользователе
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.User'
+              type: object
+        "400":
+          description: Неверный ID
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "403":
+          description: Доступ запрещен (можно только свой профиль)
+          schema:
+            $ref: '#/definitions/http.Response'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      security:
+      - BearerAuth: []
+      summary: Получить пользователя по ID
+      tags:
+      - Users
+    patch:
+      consumes:
+      - application/json
+      description: Обновляет информацию о пользователе (только для своего профиля)
+      parameters:
+      - description: ID пользователя
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Данные для обновления
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Обновленный пользователь
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.User'
+              type: object
+        "400":
+          description: Неверные данные запроса
+          schema:
+            $ref: '#/definitions/http.Response'
+        "401":
+          description: Неавторизован
+          schema:
+            $ref: '#/definitions/http.Response'
+        "403":
+          description: Доступ запрещен (можно только свой профиль)
+          schema:
+            $ref: '#/definitions/http.Response'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/http.Response'
+        "409":
+          description: Email уже используется
+          schema:
+            $ref: '#/definitions/http.Response'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/http.Response'
+      security:
+      - BearerAuth: []
+      summary: Обновить пользователя
+      tags:
+      - Users
+swagger: "2.0"

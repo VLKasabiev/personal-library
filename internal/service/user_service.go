@@ -31,7 +31,7 @@ func (s *UserService) Register(ctx context.Context, user *models.User) error {
 
 	existing, _ := s.repo.GetByEmail(ctx, user.Email)
 	if existing != nil {
-		return errors.New("пользователь с таким email уже существует")
+		return myErrors.ErrEmailAlreadyExists
 	}
 
     hashedPassword, err := utils.HashPassword(user.Password)

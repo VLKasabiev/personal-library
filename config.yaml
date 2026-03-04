@@ -1,24 +1,24 @@
  server:
     isProd: false
-    port: 8585
-    pg:
-        user: "db01_user"
-        password: "eozyN*adzpiCKiiP"
-        host: "155.212.130.21"
-        port: 5432
-        database: "db01"
-        sslmode: "disable"
-    jwt:
-        secret: "n0515v1Wi0wJrNF3XscQlPVyXbYUeAdu/DJWaex7XKnBY7PN70/orU1VJPdDRJ9jVlpe2vDt7omMnNTsNSurkw=="
-        expires_in: 24h
-    # port: 8080
+    # port: 8585
     # pg:
-    #     user: "postgres"
-    #     password: "postgres"
-    #     host: "localhost"
+    #     user: "db01_user"
+    #     password: "eozyN*adzpiCKiiP"
+    #     host: "155.212.130.21"
     #     port: 5432
-    #     database: "personal_library"
+    #     database: "db01"
     #     sslmode: "disable"
     # jwt:
     #     secret: "n0515v1Wi0wJrNF3XscQlPVyXbYUeAdu/DJWaex7XKnBY7PN70/orU1VJPdDRJ9jVlpe2vDt7omMnNTsNSurkw=="
     #     expires_in: 24h
+    port: 8080
+    pg:
+        user: "postgres"
+        password: "postgres"
+        host: "localhost"
+        port: 5432
+        database: "personal_library"
+        sslmode: "disable"
+    jwt:
+        secret: "n0515v1Wi0wJrNF3XscQlPVyXbYUeAdu/DJWaex7XKnBY7PN70/orU1VJPdDRJ9jVlpe2vDt7omMnNTsNSurkw=="
+        expires_in: 24h

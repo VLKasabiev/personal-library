@@ -76,7 +76,7 @@ func (s *BookService) RestoreBook(ctx context.Context, req *dto.RestoreRequest) 
     }
     
     if book.DeletedAt == nil {
-        return nil, fmt.Errorf("book is not deleted")
+        return nil, myErrors.ErrBookIsNotDeleted
     }
     
     err = s.repo.Restore(ctx, req.ID)
@@ -121,17 +121,6 @@ func (s *BookService) GetBookByID(ctx context.Context, id int) (*models.Book, er
 	
 	return book, nil
 }
-
-// func (s *BookService) GetUserBooks(ctx context.Context, userID int) ([]models.Book, error) {
-// 	currentUserID, err := GetUserIDFromContext(ctx)
-//     if err != nil {
-//         return nil, err
-//     }
-// 	if currentUserID != userID {
-// 		return nil, myErrors.ErrAccessDenied
-// 	}
-// 	return s.repo.GetByUserID(ctx, userID)
-// }
 
 func (s *BookService) UpdateBook(ctx context.Context, id int, updateReq *dto.UpdateBookRequest) (*models.Book, error) {
 	existingBook, err := s.GetBookByID(ctx, id)
@@ -192,7 +181,7 @@ func (s *BookService) UpdateStatus(ctx context.Context, id int, updateStatusReq 
 		return nil, err
 	}
 
-	existingBook.Status = models.BookStatus(updateStatusReq.BookStatus)
+	existingBook.Status = updateStatusReq.Status
 
 	if err := s.repo.Update(ctx, existingBook); err != nil {
 		return nil, err
@@ -217,7 +206,13 @@ func (s *BookService) DeleteBook(ctx context.Context, id int) error {
 }
 
 func (s *BookService) GetBooks(ctx context.Context, filter *dto.BookFilter) ([]models.Book, int, error) {
+    currentUserID, err := GetUserIDFromContext(ctx)
+    if err != nil {
+        return nil, 0, err
+    }
     params := make(map[string]interface{})
+
+    params["user_id"] = currentUserID
     
     if filter.Title != nil {
         params["title"] = "%" + *filter.Title + "%"
